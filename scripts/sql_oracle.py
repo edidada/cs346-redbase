@@ -56,6 +56,8 @@ shell("create index oracle_a(id);\ncreate index oracle_b(k);", "indexes")
 for i in [0, 1, 17, 79, 100]:
     check("select id,k,v from oracle_a where id=%d" % i)
 check("select oracle_a.id,oracle_b.w from oracle_a,oracle_b where oracle_a.k=oracle_b.k")
+check("select oracle_a.id,oracle_b.w from oracle_a,oracle_b where oracle_b.k=oracle_a.k and oracle_a.id>30")
+check("select oracle_a.id,oracle_b.w from oracle_a,oracle_b where oracle_a.k=oracle_b.k and oracle_a.v<oracle_b.w")
 for sql in ["update oracle_a set v=777 where id=17", "delete from oracle_a where id<10",
             "update oracle_a set id=90 where id=79"]:
     shell(sql + ";", "mutation-%03d" % queries)
