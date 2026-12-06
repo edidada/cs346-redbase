@@ -23,7 +23,7 @@ def shell(sql, label):
 def check(sql):
     global queries
     expected = sorted(db.execute(sql).fetchall())
-    output = shell(sql + ";", "sql-query-%03d" % queries)
+    output = shell("queryplans on;\n" + sql + ";", "sql-query-%03d" % queries)
     rows = []
     for line in output.splitlines():
         if re.fullmatch(r"\s*-?\d+(?:\s+-?\d+)*\s*", line):

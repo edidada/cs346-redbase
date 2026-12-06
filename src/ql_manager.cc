@@ -318,17 +318,6 @@ RC QL_Manager::Select(int nSelAttrs, const AggRelAttr selAttrs_[],
 
       Iterator* newit = NULL;
 
-      if(i == 1) {
-        FileScan* fit = dynamic_cast<FileScan*>(it);
-        RC status = -1;
-        if(fit != NULL)
-          newit = new NestedBlockJoin(fit, rfs, status, jcount, jcond);
-        else
-          newit = new NestedLoopJoin(it, rfs, status, jcount, jcond);
-        if (status != 0) return status;
-      }
-
-
       IndexScan* rixit = dynamic_cast<IndexScan*>(rfs);
       IndexScan* lixit = NULL;
 
@@ -396,7 +385,11 @@ RC QL_Manager::Select(int nSelAttrs, const AggRelAttr selAttrs_[],
         }  else {
           if(newit == NULL) {
             RC status = -1;
-            newit = new NestedLoopJoin(it, rfs, status, jcount, jcond);
+            auto *fit = i == 1 ? dynamic_cast<FileScan*>(it) : nullptr;
+            if (fit != nullptr)
+              newit = new NestedBlockJoin(fit, rfs, status, jcount, jcond);
+            else
+              newit = new NestedLoopJoin(it, rfs, status, jcount, jcond);
             if (status != 0) return status;
           }
         }
