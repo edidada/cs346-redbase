@@ -952,7 +952,7 @@ RC PF_BufferMgr::AllocateBlock(char *&buffer)
       return rc;
 
    // Create artificial page number (just needs to be unique for hash table)
-   PageNum pageNum = PageNum(reinterpret_cast<uintptr_t>(bufTable[slot].pData));
+   PageNum pageNum = slot;
 
    // Insert the page into the hash table, and initialize the page description entry
    if ((rc = hashTable.Insert(MEMORY_FD, pageNum, slot) != OK_RC) ||
@@ -977,5 +977,9 @@ RC PF_BufferMgr::AllocateBlock(char *&buffer)
 //
 RC PF_BufferMgr::DisposeBlock(char* buffer)
 {
-   return UnpinPage(MEMORY_FD, PageNum(reinterpret_cast<uintptr_t>(buffer)));
+   for (int slot = 0; slot < numPages; ++slot) {
+      if (bufTable[slot].pData == buffer && bufTable[slot].fd == MEMORY_FD)
+         return UnpinPage(MEMORY_FD, slot);
+   }
+   return PF_PAGENOTINBUF;
 }
