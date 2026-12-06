@@ -1,0 +1,31 @@
+name: RedBase component regression
+on:
+  push:
+    branches: [edidada/cs346-labs]
+  workflow_dispatch:
+jobs:
+  components:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y clang bison flex
+      - run: |
+          mkdir -p build lib results
+          make -C src -j2 -o tags all pf_test1 pf_test2 pf_test3 rm_test ix_test
+      - run: |
+          cd src
+          timeout 300 ./gtest --gtest_also_run_disabled_tests --gtest_output=xml:../results/gtest.xml 2>&1 | tee ../results/gtest.log
+      - run: |
+          cd src
+          for test in pf_test1 pf_test2 pf_test3 rm_test ix_test; do
+            timeout 300 ./$test 2>&1 | tee ../results/$test.log
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: redbase-components
+          path: results/
