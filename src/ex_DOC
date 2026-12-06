@@ -1,0 +1,30 @@
+EX bounded block hash join
+
+Function: opt-in integer equijoin with all residual join predicates checked.
+SQL: queryplans on; set ex_hash="yes"; SELECT ... WHERE left.key=right.key;
+
+QL_Manager selects EXHashJoin after completing both leaf access paths. The
+operator owns its children, matching the existing NestedLoopJoin destructor.
+Non-integer/non-equality joins retain the existing operator selection.
+
+The build side holds at most 128 right tuples, plus an unordered_multimap from
+integer key to row position. Duplicate key rows remain separate. Probe scans
+left once per block and resumes candidate iteration across GetNext calls.
+All candidate pairs pass NestedLoopJoin::EvalJoin, retaining residual predicates.
+The right iterator stays open until Close; each left pass is opened/closed.
+EOF and input errors propagate. Output is explicitly unsorted across blocks.
+
+Bound: 128 right payloads, O(128) hash metadata, current input/output tuples.
+Tuple width still affects bytes. Runtime reads R+L*ceil(R/128) input rows,
+plus output candidate evaluation. Skew does not enlarge the stored build block.
+This is a block hash algorithm, not recursive Grace partitioning.
+
+Validation: original component tests and independent PF regressions are retained.
+scripts/sql_oracle.py compares exact row multisets with SQLite after schema,
+insert, index creation, update, delete, key replacement and database reopen.
+310 right rows force three blocks; duplicate keys, reversed keys and residual
+predicates exercise candidate handling. Plan assertions confirm EX selection.
+CI logs and acceptance report record actual final-head results.
+
+Demo: docs/ex-demo.sql compares default/EX plans and filtered duplicate matches.
+No official course submission, proposal approval or staff demo is claimed.
