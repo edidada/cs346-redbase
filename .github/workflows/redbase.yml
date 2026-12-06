@@ -24,6 +24,7 @@ jobs:
           for test in pf_test1 pf_test2 pf_test3 rm_test ix_test; do
             timeout 300 ./$test 2>&1 | tee ../results/$test.log
           done
+      - run: python3 scripts/sql_oracle.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
