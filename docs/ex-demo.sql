@@ -1,0 +1,12 @@
+create table ex_left(id i, k i);
+create table ex_right(k i, v i);
+insert into ex_left values(1,7);
+insert into ex_left values(2,7);
+insert into ex_right values(7,100);
+insert into ex_right values(7,200);
+queryplans on;
+select ex_left.id,ex_right.v from ex_left,ex_right where ex_left.k=ex_right.k;
+set ex_hash="yes";
+select ex_left.id,ex_right.v from ex_left,ex_right where ex_left.k=ex_right.k;
+select ex_left.id,ex_right.v from ex_left,ex_right where ex_left.k=ex_right.k and ex_left.id>1;
+exit;
