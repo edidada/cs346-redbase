@@ -14,13 +14,13 @@ EXHashJoin继承NestedLoopJoin，复用条件绑定和EvalJoin残余判定。右
 
 ## 接口
 
-- EXHashJoin(lhs,rhs,status,count,conditions)：借用两个输入与条件字符串，绑定第一项INT等值键。
+- EXHashJoin(lhs,rhs,status,count,conditions)：接管两个输入并借用条件字符串，绑定第一项INT等值键。
 - Open/Close：管理两个子迭代器状态，Open重复调用报原接口错误，Close释放块与索引。
 - GetNext(Tuple&)：保存左元组与候选迭代位置，逐行返回，保留重复值与残余谓词。
 - EXLoadBlock：读取下一块，重建索引，重开左扫描，传播原子算子错误与EOF。
 - Explain：明确显示EXHashJoin及块大小。
 
-输入所有权与原Iterator一致，父算子不删除子算子。QL规划器必须在子路径最终确定后才构造连接，避免替换叶节点后连接引用已释放对象。
+沿用实际NestedLoopJoin析构行为，父连接拥有并删除两个子算子；历史头文件的非拥有注释与实现不一致，不能据此删除已连接的子输入。QL规划器必须在子路径最终确定后才构造连接，避免替换叶节点后连接引用已释放对象。
 
 ## 测试与演示计划
 

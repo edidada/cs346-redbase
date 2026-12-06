@@ -361,7 +361,7 @@ RC QL_Manager::Select(int nSelAttrs, const AggRelAttr selAttrs_[],
           cerr << "null lixit" << endl;
         }
 
-        if(lixit->IsDesc() != rixit->IsDesc()) {
+        if(lixit != nullptr && lixit->IsDesc() != rixit->IsDesc()) {
           indexMergeCond = -1;
           cerr << "order mismatch" << endl;
         }
@@ -373,7 +373,28 @@ RC QL_Manager::Select(int nSelAttrs, const AggRelAttr selAttrs_[],
       if(nlij == "no")
         nlijoin = false;
 
-      if(indexMergeCond > -1 && i == 1) { //both have to be indexscans
+      std::string EXmode;
+      smm.Get("ex_hash", EXmode);
+      bool EXeligible = false;
+      for (int condition = 0; condition < jcount; ++condition) {
+        if (jcond[condition].op != EQ_OP) continue;
+        for (int l = 0; l < it->GetAttrCount(); ++l) {
+          for (int r = 0; r < rfs->GetAttrCount(); ++r) {
+            const auto &la = it->GetAttr()[l];
+            const auto &ra = rfs->GetAttr()[r];
+            bool names = (strcmp(la.attrName, jcond[condition].lhsAttr.attrName) == 0 &&
+                          strcmp(ra.attrName, jcond[condition].rhsAttr.attrName) == 0) ||
+                         (strcmp(la.attrName, jcond[condition].rhsAttr.attrName) == 0 &&
+                          strcmp(ra.attrName, jcond[condition].lhsAttr.attrName) == 0);
+            EXeligible = EXeligible || (names && la.attrType == INT && ra.attrType == INT);
+          }
+        }
+      }
+      if (EXmode == "yes" && EXeligible) {
+        RC EXstatus = 0;
+        newit = new EXHashJoin(it, rfs, EXstatus, jcount, jcond);
+        if (EXstatus != 0) return EXstatus;
+      } else if(indexMergeCond > -1 && i == 1) { //both have to be indexscans
         RC status = -1;
         newit = new MergeJoin(lixit, rixit, status, jcount, indexMergeCond, jcond);
         if (status != 0) return status;
@@ -392,19 +413,6 @@ RC QL_Manager::Select(int nSelAttrs, const AggRelAttr selAttrs_[],
               newit = new NestedLoopJoin(it, rfs, status, jcount, jcond);
             if (status != 0) return status;
           }
-        }
-      }
-
-      std::string EXmode;
-      smm.Get("ex_hash", EXmode);
-      if (EXmode == "yes") {
-        RC EXstatus = 0;
-        auto *EXjoin = new EXHashJoin(it, rfs, EXstatus, jcount, jcond);
-        if (EXstatus == 0) {
-          delete newit;
-          newit = EXjoin;
-        } else {
-          delete EXjoin;
         }
       }
 

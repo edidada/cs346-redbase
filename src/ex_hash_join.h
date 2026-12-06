@@ -4,7 +4,7 @@
 #include <vector>
 #include "nested_loop_join.h"
 
-// Bounded block hash join. Borrows children and predicate strings like Iterator.
+// Bounded block hash join. Owns children as NestedLoopJoin does; borrows predicate strings.
 class EXHashJoin : public NestedLoopJoin {
  public:
   EXHashJoin(Iterator *lhs, Iterator *rhs, RC &status, int count, const Condition *conditions);
