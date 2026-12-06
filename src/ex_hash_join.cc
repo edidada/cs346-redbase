@@ -2,6 +2,7 @@
 EXHashJoin::EXHashJoin(Iterator *lhs, Iterator *rhs, RC &status, int count, const Condition *conditions)
     : NestedLoopJoin(lhs, rhs, status, count, conditions) {
   if (status != 0) return;
+  bSorted = false;
   for (int i = 0; i < count; ++i) {
     if (oFilters[i].op == EQ_OP && lKeys[i].attrType == INT && rKeys[i].attrType == INT) {
       EXkey_ = i;
