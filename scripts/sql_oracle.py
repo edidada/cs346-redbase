@@ -29,6 +29,12 @@ def check(sql):
         if re.fullmatch(r"\s*-?\d+(?:\s+-?\d+)*\s*", line):
             rows.append(tuple(map(int, line.split())))
     assert sorted(rows) == expected, (sql, expected, rows, output)
+    if "oracle_b" in sql:
+        output = shell('queryplans on;\nset ex_hash="yes";\n' + sql + ";", "hash-query-%03d" % queries)
+        hashed = [tuple(map(int, line.split())) for line in output.splitlines()
+                  if re.fullmatch(r"\s*-?\d+(?:\s+-?\d+)*\s*", line)]
+        assert sorted(hashed) == expected, ("EXHashJoin", sql, expected, hashed, output)
+        assert "EXHashJoin" in output, ("extension not selected", output)
     queries += 1
 
 shell("create table oracle_a(id i, k i, v i);\ncreate table oracle_b(k i, w i);", "schema")
@@ -39,7 +45,7 @@ for i in range(80):
     sql = "insert into oracle_a values(%d,%d,%d);" % values
     commands.append(sql)
     db.execute(sql)
-for i in range(22):
+for i in range(310):
     sql = "insert into oracle_b values(%d,%d);" % (i % 11, 1000 + i)
     commands.append(sql)
     db.execute(sql)

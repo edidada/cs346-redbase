@@ -1,3 +1,4 @@
+#include "ex_hash_join.h"
  //
 // ql_manager.cc
 //
@@ -398,6 +399,19 @@ RC QL_Manager::Select(int nSelAttrs, const AggRelAttr selAttrs_[],
             newit = new NestedLoopJoin(it, rfs, status, jcount, jcond);
             if (status != 0) return status;
           }
+        }
+      }
+
+      std::string EXmode;
+      smm.Get("ex_hash", EXmode);
+      if (EXmode == "yes") {
+        RC EXstatus = 0;
+        auto *EXjoin = new EXHashJoin(it, rfs, EXstatus, jcount, jcond);
+        if (EXstatus == 0) {
+          delete newit;
+          newit = EXjoin;
+        } else {
+          delete EXjoin;
         }
       }
 
